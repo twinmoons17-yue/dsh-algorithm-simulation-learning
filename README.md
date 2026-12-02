@@ -1,6 +1,6 @@
 # dsh-algorithm-simulation-learning
 
-License: MIT
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 DSH Host 插件。提供一个工具 `algo_sim_page`，把算法学习需求生成为零依赖、可单步回放的单文件 HTML 教学页，写入会话工作目录。
 
