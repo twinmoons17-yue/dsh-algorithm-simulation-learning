@@ -1,0 +1,31 @@
+{
+  "name": "dsh-algorithm-simulation-learning",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "算法教学页：把算法学习需求生成可单步回放的 HTML 教学页",
+  "author": "单面性拾月 (Monotober)",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "algorithms",
+    "template",
+    "presets",
+    "locale",
+    "docs",
+    "icon.svg",
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

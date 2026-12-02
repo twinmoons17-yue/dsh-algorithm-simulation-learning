@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>归并排序 · 分治与合并的可视化</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --ink: #111827;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --idle: #cbd5e1;
+    --sub: #bfdbfe;
+    --active: #3b82f6;
+    --write: #f59e0b;
+    --sorted: #10b981;
+    --cmp: #ef4444;
+    --aux: #8b5cf6;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+  }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: radial-gradient(1200px 600px at 20% -10%, #e8eeff 0%, rgba(232, 238, 255, 0) 60%), var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1080px; margin: 0 auto; padding: 36px 20px 64px; }
+
+  .hero h1 { font-size: 30px; letter-spacing: -.5px; margin: 0 0 8px; }
+  .hero h1 span { font-size: 16px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
+  .hero .sub { margin: 0 0 24px; color: #4b5563; font-size: 15px; line-height: 1.65; max-width: 780px; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); }
+  .step .num { width: 24px; height: 24px; border-radius: 8px; background: #eef2ff; color: #4f46e5; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+  .step h3 { margin: 0 0 6px; font-size: 15px; }
+  .step p { margin: 0; font-size: 13px; line-height: 1.65; color: #4b5563; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+  .viz { padding: 18px 18px 14px; margin-bottom: 16px; }
+  .viz-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+  .tag { font-size: 12px; font-weight: 600; color: #6d28d9; background: #f5f3ff; border: 1px solid #ede9fe; border-radius: 999px; padding: 2px 10px; }
+  .hint { font-size: 12px; color: var(--muted); }
+  .legend { margin-left: auto; display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .sw.active { background: var(--active); }
+  .sw.write { background: var(--write); }
+  .sw.sorted { background: var(--sorted); }
+  .sw.cmp { background: var(--cmp); }
+
+  .buf-row { display: flex; gap: 4px; height: 56px; align-items: stretch; margin-top: 10px; }
+  .buf-cell {
+    flex: 1; border-radius: 8px; border: 1px dashed #d1d5db; background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: #6b7280;
+    transition: background .18s, border-color .18s, color .18s;
+  }
+  .buf-cell.filled { border-style: solid; border-color: #ddd6fe; background: #f5f3ff; color: #6d28d9; }
+  .buf-cell.cmp { border-color: var(--cmp); background: #fee2e2; color: #b91c1c; box-shadow: 0 0 0 2px rgba(239, 68, 68, .18); }
+  .buf-cell.used { border-color: #e5e7eb; background: #f3f4f6; color: #b6bcc6; text-decoration: line-through; }
+
+  .bar-row { display: flex; gap: 4px; height: 250px; align-items: flex-end; padding-top: 22px; margin-top: 6px; }
+  .bar { flex: 1; position: relative; min-height: 6px; border-radius: 8px 8px 4px 4px; background: var(--idle); transition: height .16s ease, background .16s ease; }
+  .bar .val { position: absolute; top: -20px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 600; color: #6b7280; }
+  .bar.sub { background: var(--sub); }
+  .bar.active { background: var(--active); box-shadow: 0 0 0 2px rgba(59, 130, 246, .18); }
+  .bar.write { background: var(--write); box-shadow: 0 0 0 2px rgba(245, 158, 11, .22); }
+  .bar.sorted { background: var(--sorted); }
+
+  .idx-row { display: flex; gap: 4px; margin-top: 6px; }
+  .idx-row div { flex: 1; text-align: center; font-size: 10px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  button {
+    font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--line); background: #fff; color: #374151;
+    border-radius: 10px; padding: 8px 14px; cursor: pointer; transition: background .15s, border-color .15s, transform .05s;
+  }
+  button:hover { background: #f9fafb; border-color: #d1d5db; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: #111827; border-color: #111827; color: #fff; }
+  button.primary:hover { background: #1f2937; }
+  .spacer { flex: 1; }
+  label.ctl { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
+  input[type=range] { width: 110px; accent-color: #4f46e5; }
+  select { font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: #374151; }
+  .mono { font-variant-numeric: tabular-nums; color: #4b5563; font-weight: 600; }
+
+  .statusbar { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .optext {
+    font-size: 13px; font-weight: 600; color: #111827; background: #f8fafc; border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 12px; flex: 1; min-height: 36px; display: flex; align-items: center; min-width: 260px;
+  }
+  .optext.done { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+  .stats { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+  .card-title { font-size: 13px; font-weight: 700; padding: 14px 16px 0; display: flex; align-items: baseline; gap: 8px; }
+  .muted { font-weight: 400; color: var(--muted); font-size: 12px; }
+
+  .tree { padding: 14px 16px 18px; overflow: auto; max-height: 380px; }
+  .tkid { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .tnode {
+    border: 1.5px solid #d1d5db; background: #fff; border-radius: 9px; padding: 3px 8px;
+    font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: nowrap; transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+  }
+  .tnode.done { border-color: #6ee7b7; background: #ecfdf5; color: #047857; }
+  .tnode.cur { border-color: #f59e0b; background: #fffbeb; color: #b45309; box-shadow: 0 0 0 3px rgba(245, 158, 11, .2); }
+  .tkids { position: relative; display: flex; gap: 8px; padding-top: 16px; }
+  .tkids::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 1.5px; background: #e5e7eb; }
+  .tkids > .tkid::before { content: ""; position: absolute; top: -16px; left: 50%; width: 1.5px; height: 16px; background: #e5e7eb; transform: translateX(-50%); }
+
+  .log { position: relative; max-height: 340px; overflow: auto; padding: 8px 10px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .log-item { font-size: 12px; line-height: 1.5; color: #6b7280; padding: 3px 8px; border-radius: 6px; border-left: 3px solid transparent; transition: background .12s, color .12s; }
+  .log-item.done { color: #a5abb5; }
+  .log-item.cur { background: #fffbeb; color: #92400e; border-left-color: #f59e0b; font-weight: 600; }
+
+  .notes { padding-bottom: 18px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 16px; border-top: 1px solid var(--line); vertical-align: top; line-height: 1.6; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; background: #fafafa; }
+  td:first-child { white-space: nowrap; color: #374151; font-weight: 600; }
+  pre.code {
+    margin: 14px 16px 0; background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 14px 16px;
+    font-size: 12.5px; line-height: 1.65; overflow: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .kbd { font-size: 11px; color: var(--muted); margin-top: 10px; padding: 0 16px; }
+  .kbd kbd { background: #f3f4f6; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; font-family: inherit; font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <h1>归并排序 <span>Merge Sort</span></h1>
+    <p class="sub">
+      思路就一句话：<strong>把数组对半切开，切到只剩一个元素（天然有序），再把两段有序的小数组"合并"成一段有序的大数组</strong>，一层层合回去，整个数组就有序了。这是分治（Divide &amp; Conquer）最标准的落地。
+    </p>
+  </header>
+
+  <section class="steps">
+    <div class="step">
+      <div class="num">1</div>
+      <h3>分（Divide）</h3>
+      <p>取中点把区间切成左右两半，一直递归切到每段只剩 1 个元素。1 个元素不需要排序，这就是递归的出口。</p>
+    </div>
+    <div class="step">
+      <div class="num">2</div>
+      <h3>治（Conquer）</h3>
+      <p>左右两半各自递归地排好序。注意：递归只依赖"两段各自有序"这个前提，而不关心它们内部怎么排的，所以能一路收敛到长度为 1 的区间。</p>
+    </div>
+    <div class="step">
+      <div class="num">3</div>
+      <h3>合（Merge）</h3>
+      <p>两个有序段各看开头：谁小谁先写回结果，指针后移；某一段取完后，另一段剩下的整段直接接上。合并两个长度为 k 的有序段只需 k 次比较级别的线性扫描。</p>
+    </div>
+  </section>
+
+  <section class="viz card">
+    <div class="viz-head">
+      <span class="tag">缓冲区 aux</span>
+      <span class="hint">合并前先把两段复制到这里，再用双指针合并写回数组 a</span>
+      <div class="legend">
+        <span><i class="sw active"></i>当前区间</span>
+        <span><i class="sw write"></i>写回位置</span>
+        <span><i class="sw sorted"></i>已排好序</span>
+        <span><i class="sw cmp"></i>正在比较</span>
+      </div>
+    </div>
+
+    <div id="bufRow" class="buf-row"></div>
+    <div id="barRow" class="bar-row"></div>
+    <div id="idxRow" class="idx-row"></div>
+
+    <div class="controls">
+      <button id="playBtn" class="primary">▶ 播放</button>
+      <button id="prevBtn">⏮ 上一步</button>
+      <button id="nextBtn">下一步 ⏭</button>
+      <button id="resetBtn">↺ 重置</button>
+      <button id="shuffleBtn">🎲 换一组</button>
+      <span class="spacer"></span>
+      <label class="ctl">速度 <input id="speed" type="range" min="0.5" max="4" step="0.25" value="2" /><span id="speedLabel" class="mono">×2</span></label>
+      <label class="ctl">规模
+        <select id="size">
+          <option value="6">6</option>
+          <option value="8">8</option>
+          <option value="10" selected>10</option>
+          <option value="12">12</option>
+          <option value="16">16</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="statusbar">
+      <div id="opText" class="optext">准备就绪 · 点 ▶ 播放，或用上一步/下一步单步观察</div>
+      <div id="stats" class="stats"></div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <div class="card-title">递归树 <span class="muted">当前处理的区间高亮，绿色 = 这段已经有序</span></div>
+      <div id="tree" class="tree"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">操作日志 <span class="muted" id="logCount"></span></div>
+      <div id="log" class="log"></div>
+    </div>
+  </section>
+
+  <section class="card notes">
+    <div class="card-title">复杂度与性质</div>
+    <table>
+      <tr><th>指标</th><th>结论</th><th>说明</th></tr>
+      <tr><td>时间复杂度</td><td>O(n log n)</td><td>递归深度 log₂n，每一层的合并总计只扫描 O(n) 个元素；<strong>最好 / 最坏 / 平均都是 O(n log n)</strong>，不会像快排那样被特定输入打垮。</td></tr>
+      <tr><td>空间复杂度</td><td>O(n)</td><td>合并需要一块与当前区间等长的辅助数组（递归栈另计 O(log n)）。这是它相对快排的主要代价。</td></tr>
+      <tr><td>稳定性</td><td>稳定</td><td>比较写的是 <code>aux[i] &lt;= aux[j]</code> 时取左侧，相等元素保持原有相对顺序。</td></tr>
+      <tr><td>适用场景</td><td>链表 / 外部排序 / 要求稳定且耗时稳定</td><td>只做顺序访问、不需要随机读写，所以特别适合链表和对磁盘友好的外部排序（把两段有序文件合并成一个大文件）。</td></tr>
+    </table>
+    <pre class="code">mergeSort(a, lo, hi):                  // 排序 a[lo, hi)
+    if hi - lo &lt;= 1: return            // 出口：0 或 1 个元素，天然有序
+
+    mid = (lo + hi) / 2
+    mergeSort(a, lo, mid)              // 1. 分：把左半排好
+    mergeSort(a, mid, hi)              // 2. 分：把右半排好
+
+    aux[lo .. hi) = a[lo .. hi)        // 3. 合：先复制到缓冲区
+    i = lo; j = mid; k = lo
+    while i &lt; mid and j &lt; hi:
+        if aux[i] &lt;= aux[j]: a[k] = aux[i]; i = i + 1
+        else:                a[k] = aux[j]; j = j + 1
+        k = k + 1
+    while i &lt; mid: a[k] = aux[i]; i = i + 1; k = k + 1   // 左半剩余，整段接上
+    while j &lt; hi:  a[k] = aux[j]; j = j + 1; k = k + 1   // 右半剩余，整段接上</pre>
+    <div class="kbd">快捷键：<kbd>空格</kbd> 播放 / 暂停 · <kbd>←</kbd> 上一步 · <kbd>→</kbd> 下一步</div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+
+  var barRow = $('barRow'), bufRow = $('bufRow'), idxRow = $('idxRow');
+  var treeEl = $('tree'), logEl = $('log'), logCount = $('logCount');
+  var opText = $('opText'), statsEl = $('stats');
+  var playBtn = $('playBtn'), prevBtn = $('prevBtn'), nextBtn = $('nextBtn');
+  var resetBtn = $('resetBtn'), shuffleBtn = $('shuffleBtn');
+  var speedEl = $('speed'), speedLabel = $('speedLabel'), sizeEl = $('size');
+
+  var MAXV = 100;
+  var BASE_MS = 340;
+  var DELAY = { split: 0.9, base: 0.55, copy: 0.3, compare: 1.15, write: 0.5, merged: 1.0 };
+
+  var n = 10;
+  var base = [];
+  var values = [];
+  var buffer = [];
+  var phases = [];
+  var bufState = [];
+  var log = [];
+  var treeRoot = null;
+  var nodes = [];
+  var nodeMap = {};
+  var stepIdx = -1;
+  var playing = false;
+  var timer = null;
+  var speed = 2;
+  var barEls = [];
+  var bufEls = [];
+  var logEls = [];
+  var curNode = null;
+  var statCompares = 0;
+  var statWrites = 0;
+
+  /* ---------- 造数据 ---------- */
+
+  function randomArr() {
+    var pool = [];
+    for (var v = 10; v <= 95; v++) pool.push(v);
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    return pool.slice(0, n);
+  }
+
+  /* ---------- 生成递归树 + 完整操作日志 ---------- */
+
+  function generate(arr) {
+    base = arr.slice();
+    n = base.length;
+    values = base.slice();
+    log = [];
+    nodes = [];
+    nodeMap = {};
+
+    var a = arr.slice();
+    var aux = new Array(n);
+
+    treeRoot = { lo: 0, hi: n, L: null, R: null, leaf: false, done: false, cur: false, el: null };
+
+    function push(op) { log.push(op); }
+
+    function msort(lo, hi, node, depth) {
+      node.lo = lo; node.hi = hi; node.depth = depth;
+      nodes.push(node);
+
+      if (hi - lo <= 1) {
+        node.leaf = true;
+        node.value = a[lo];
+        nodeMap[lo + '-' + hi] = node;
+        push({ type: 'base', lo: lo, hi: hi, depth: depth,
+               text: '区间 [' + lo + ',' + hi + ') 只剩 ' + a[lo] + ' 一个元素 → 天然有序' });
+        return;
+      }
+
+      var mid = (lo + hi) >> 1;
+      node.L = { lo: lo, hi: mid, L: null, R: null, leaf: false, done: false, cur: false, el: null };
+      node.R = { lo: mid, hi: hi, L: null, R: null, leaf: false, done: false, cur: false, el: null };
+      nodeMap[lo + '-' + hi] = node;
+      push({ type: 'split', lo: lo, hi: hi, mid: mid, depth: depth,
+             text: '拆分 [' + lo + ',' + hi + ') → 左 [' + lo + ',' + mid + ')，右 [' + mid + ',' + hi + ')' });
+
+      msort(lo, mid, node.L, depth + 1);
+      msort(mid, hi, node.R, depth + 1);
+
+      var k;
+      for (k = lo; k < hi; k++) aux[k] = a[k];
+      push({ type: 'copy', lo: lo, hi: hi, depth: depth,
+             text: '把 [' + lo + ',' + hi + ') 的 ' + (hi - lo) + ' 个元素复制到缓冲区（左右两段已各自有序）' });
+
+      var i = lo, j = mid;
+      k = lo;
+      while (i < mid && j < hi) {
+        push({ type: 'compare', lo: lo, hi: hi, i: i, j: j, k: k, depth: depth,
+               text: '比较 aux[' + i + ']=' + aux[i] + ' 与 aux[' + j + ']=' + aux[j] + ' → 取较小的 ' + Math.min(aux[i], aux[j]) });
+        if (aux[i] <= aux[j]) {
+          push({ type: 'write', lo: lo, hi: hi, k: k, from: i, value: aux[i], depth: depth,
+                 text: '写回 a[' + k + '] = ' + aux[i] + '（来自左半），左指针后移' });
+          a[k] = aux[i]; k++; i++;
+        } else {
+          push({ type: 'write', lo: lo, hi: hi, k: k, from: j, value: aux[j], depth: depth,
+                 text: '写回 a[' + k + '] = ' + aux[j] + '（来自右半），右指针后移' });
+          a[k] = aux[j]; k++; j++;
+        }
+      }
+      while (i < mid) {
+        push({ type: 'write', lo: lo, hi: hi, k: k, from: i, value: aux[i], depth: depth,
+               text: '右半已取尽，左半剩余 ' + aux[i] + ' 直接接到 a[' + k + ']' });
+        a[k] = aux[i]; k++; i++;
+      }
+      while (j < hi) {
+        push({ type: 'write', lo: lo, hi: hi, k: k, from: j, value: aux[j], depth: depth,
+               text: '左半已取尽，右半剩余 ' + aux[j] + ' 直接接到 a[' + k + ']' });
+        a[k] = aux[j]; k++; j++;
+      }
+      push({ type: 'merged', lo: lo, hi: hi, depth: depth,
+             text: '[' + lo + ',' + hi + ') 合并完成 → [' + a.slice(lo, hi).join(', ') + ']' });
+    }
+
+    msort(0, n, treeRoot, 0);
+  }
+
+  /* ---------- 把状态回放到第 idx 步 ---------- */
+
+  function inSorted(list, i) {
+    for (var k = 0; k < list.length; k++) {
+      if (i >= list[k][0] && i < list[k][1]) return true;
+    }
+    return false;
+  }
+
+  function applyUpTo(idx) {
+    values = base.slice();
+    buffer = new Array(n);
+    bufState = new Array(n);
+    for (var q = 0; q < n; q++) { buffer[q] = null; bufState[q] = null; }
+
+    var splitStack = [];
+    var sorted = [];
+    var cur = null;
+    var compares = 0, writes = 0;
+
+    for (var r = 0; r < nodes.length; r++) { nodes[r].done = false; nodes[r].cur = false; }
+
+    for (var t = 0; t <= idx; t++) {
+      var op = log[t];
+      cur = op;
+
+      if (op.type === 'split') {
+        splitStack.push(op);
+      } else if (op.type === 'base') {
+        sorted.push([op.lo, op.hi]);
+      } else if (op.type === 'copy') {
+        for (var k1 = op.lo; k1 < op.hi; k1++) { buffer[k1] = values[k1]; bufState[k1] = 'ready'; }
+      } else if (op.type === 'compare') {
+        bufState[op.i] = 'cmp';
+        bufState[op.j] = 'cmp';
+        compares++;
+      } else if (op.type === 'write') {
+        values[op.k] = op.value;
+        bufState[op.from] = 'used';
+        for (var k2 = op.lo; k2 < op.hi; k2++) {
+          if (bufState[k2] === 'cmp' && k2 !== op.from) bufState[k2] = 'ready';
+        }
+        writes++;
+      } else if (op.type === 'merged') {
+        splitStack.pop();
+        sorted.push([op.lo, op.hi]);
+        for (var k3 = op.lo; k3 < op.hi; k3++) { buffer[k3] = null; bufState[k3] = null; }
+      }
+
+      if (op.type === 'base' || op.type === 'merged') {
+        var nd = nodeMap[op.lo + '-' + op.hi];
+        if (nd) nd.done = true;
+      }
+    }
+
+    phases = [];
+    for (var i2 = 0; i2 < n; i2++) {
+      var p = 'idle';
+      if (cur && cur.type === 'write' && cur.k === i2) {
+        p = 'write';
+      } else if (inSorted(sorted, i2)) {
+        p = 'sorted';
+      } else if (splitStack.length) {
+        var top = splitStack[splitStack.length - 1];
+        if (i2 >= top.lo && i2 < top.hi) {
+          p = 'active';
+        } else {
+          for (var s = 0; s < splitStack.length; s++) {
+            if (i2 >= splitStack[s].lo && i2 < splitStack[s].hi) { p = 'sub'; break; }
+          }
+        }
+      }
+      phases.push(p);
+    }
+
+    curNode = cur ? (nodeMap[cur.lo + '-' + cur.hi] || null) : null;
+    stepIdx = idx;
+    statCompares = compares;
+    statWrites = writes;
+    render(cur);
+  }
+
+  /* ---------- 渲染 ---------- */
+
+  function render(cur) {
+    var i;
+    for (i = 0; i < n; i++) {
+      var b = barEls[i];
+      b.style.height = Math.max(6, (values[i] / MAXV) * 100) + '%';
+      b.className = 'bar ' + phases[i];
+      b.firstChild.textContent = values[i];
+    }
+    for (i = 0; i < n; i++) {
+      var c = bufEls[i];
+      var st = bufState[i];
+      var cls = 'buf-cell';
+      if (st === 'cmp') cls += ' cmp';
+      else if (st === 'used') cls += ' used';
+      else if (st === 'ready') cls += ' filled';
+      c.className = cls;
+      c.textContent = (buffer[i] === null || buffer[i] === undefined) ? '' : String(buffer[i]);
+    }
+    for (i = 0; i < logEls.length; i++) {
+      logEls[i].classList.toggle('cur', i === stepIdx);
+      logEls[i].classList.toggle('done', i < stepIdx);
+    }
+    if (stepIdx >= 0 && logEls[stepIdx]) {
+      var li = logEls[stepIdx];
+      var viewH = logEl.clientHeight || 320;
+      if (li.offsetTop < logEl.scrollTop) {
+        logEl.scrollTop = li.offsetTop;
+      } else if (li.offsetTop + li.offsetHeight > logEl.scrollTop + viewH) {
+        logEl.scrollTop = li.offsetTop + li.offsetHeight - viewH;
+      }
+    }
+    for (i = 0; i < nodes.length; i++) {
+      var nd = nodes[i];
+      if (!nd.el) continue;
+      nd.el.classList.toggle('done', !!nd.done);
+      nd.el.classList.toggle('cur', nd === curNode);
+    }
+
+    if (!cur) {
+      opText.className = 'optext';
+      opText.textContent = '准备就绪 · 点 ▶ 播放，或用上一步/下一步单步观察';
+      statsEl.textContent = 'n = ' + n + ' · 共 ' + log.length + ' 步';
+    } else {
+      var done = stepIdx === log.length - 1;
+      opText.className = done ? 'optext done' : 'optext';
+      opText.textContent = done ? ('✅ 排序完成：' + values.join(' , ')) : cur.text;
+      statsEl.textContent = '步 ' + (stepIdx + 1) + ' / ' + log.length + ' · 比较 ' + statCompares + ' 次 · 写回 ' + statWrites + ' 次';
+    }
+    playBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+  }
+
+  /* ---------- 构建 DOM ---------- */
+
+  function buildTreeEl(nd) {
+    var wrap = document.createElement('div');
+    wrap.className = 'tkid';
+
+    var box = document.createElement('div');
+    box.className = 'tnode';
+    box.textContent = nd.leaf ? String(nd.value) : ('[' + nd.lo + ',' + nd.hi + ')');
+    wrap.appendChild(box);
+    nd.el = box;
+
+    if (nd.L || nd.R) {
+      var kids = document.createElement('div');
+      kids.className = 'tkids';
+      if (nd.L) kids.appendChild(buildTreeEl(nd.L));
+      if (nd.R) kids.appendChild(buildTreeEl(nd.R));
+      wrap.appendChild(kids);
+    }
+    return wrap;
+  }
+
+  function build() {
+    barRow.innerHTML = '';
+    bufRow.innerHTML = '';
+    idxRow.innerHTML = '';
+    barEls = [];
+    bufEls = [];
+
+    var i;
+    for (i = 0; i < n; i++) {
+      var b = document.createElement('div');
+      b.className = 'bar';
+      var v = document.createElement('span');
+      v.className = 'val';
+      b.appendChild(v);
+      barRow.appendChild(b);
+      barEls.push(b);
+
+      var c = document.createElement('div');
+      c.className = 'buf-cell';
+      bufRow.appendChild(c);
+      bufEls.push(c);
+
+      var x = document.createElement('div');
+      x.textContent = i;
+      idxRow.appendChild(x);
+    }
+
+    treeEl.innerHTML = '';
+    treeEl.appendChild(buildTreeEl(treeRoot));
+
+    logEl.innerHTML = '';
+    logEls = [];
+    for (i = 0; i < log.length; i++) {
+      var li = document.createElement('div');
+      li.className = 'log-item';
+      li.style.paddingLeft = (10 + log[i].depth * 14) + 'px';
+      li.textContent = log[i].text;
+      logEl.appendChild(li);
+      logEls.push(li);
+    }
+    logCount.textContent = '共 ' + log.length + ' 步';
+  }
+
+  /* ---------- 播放控制 ---------- */
+
+  function stopPlay() {
+    playing = false;
+    if (timer) { clearTimeout(timer); timer = null; }
+  }
+
+  function delayFor(op) {
+    var f = DELAY[op.type] || 1;
+    return Math.max(20, (BASE_MS / speed) * f);
+  }
+
+  function tick() {
+    if (!playing) return;
+    if (stepIdx >= log.length - 1) {
+      stopPlay();
+      render(log[stepIdx]);
+      return;
+    }
+    applyUpTo(stepIdx + 1);
+    timer = setTimeout(tick, delayFor(log[stepIdx]));
+  }
+
+  function togglePlay() {
+    if (playing) {
+      stopPlay();
+      render(log[stepIdx] || null);
+      return;
+    }
+    if (stepIdx >= log.length - 1) applyUpTo(-1);
+    playing = true;
+    render(log[stepIdx] || null);
+    tick();
+  }
+
+  function stepBy(d) {
+    if (playing) stopPlay();
+    var target = stepIdx + d;
+    if (target < -1) target = -1;
+    if (target > log.length - 1) target = log.length - 1;
+    if (target === stepIdx) { render(log[stepIdx] || null); return; }
+    applyUpTo(target);
+  }
+
+  function regenerate(arr) {
+    stopPlay();
+    generate(arr);
+    build();
+    applyUpTo(-1);
+  }
+
+  /* ---------- 绑定 ---------- */
+
+  playBtn.addEventListener('click', togglePlay);
+  prevBtn.addEventListener('click', function () { stepBy(-1); });
+  nextBtn.addEventListener('click', function () { stepBy(1); });
+  resetBtn.addEventListener('click', function () { stopPlay(); applyUpTo(-1); });
+  shuffleBtn.addEventListener('click', function () { regenerate(randomArr()); });
+
+  speedEl.addEventListener('input', function () {
+    speed = parseFloat(speedEl.value) || 1;
+    speedLabel.textContent = '×' + speed;
+  });
+
+  sizeEl.addEventListener('change', function () {
+    var v = parseInt(sizeEl.value, 10);
+    if (v) n = v;
+    regenerate(randomArr());
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'select' || tag === 'input' || tag === 'button') return;
+    if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); stepBy(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); stepBy(1); }
+  });
+
+  speedLabel.textContent = '×' + speed;
+  regenerate(randomArr());
+})();
+</script>
+</body>
+</html>

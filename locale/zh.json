@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "算法教学页",
+    "description": "把算法学习需求生成可单步回放的 HTML 教学页：内置 11 个算法，支持题目理解、代码纠错与 C/C++/Java/Python 示例切换。",
+    "detail": "docs/DETAIL.md"
+  }
+}

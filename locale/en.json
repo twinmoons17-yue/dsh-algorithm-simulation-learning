@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Algorithm lessons",
+    "description": "Turn an algorithm-learning request into a step-through HTML lesson: 11 built-in algorithms, problem walkthroughs, code debugging, and C/C++/Java/Python samples.",
+    "detail": "docs/DETAIL.md"
+  }
+}
